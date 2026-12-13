@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>لوحة التحكم | كتابي</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><h1>🔒 لوحة تحكم كتابي</h1></header>
+<main>
+  <form id="login" class="box" style="margin:auto">
+    <h3>تسجيل الدخول</h3>
+    <input id="em" type="email" placeholder="البريد الإلكتروني" required>
+    <input id="pw" type="password" placeholder="كلمة المرور" required>
+    <button type="submit">دخول</button><div id="le"></div>
+  </form>
+
+  <div id="panel" class="hide">
+    <div class="row"><div class="tabs">
+      <button id="tb" class="on">الكتب</button><button id="tr">الرسائل والحجوزات</button>
+    </div><button class="sec" id="out" style="margin-inline-start:auto">خروج</button></div>
+
+    <section id="sb">
+      <form id="bf" class="item">
+        <h3 id="ft">إضافة كتاب</h3>
+        <input id="title" placeholder="اسم الكتاب" required maxlength="150">
+        <textarea id="desc" rows="3" placeholder="وصف الكتاب" maxlength="1500"></textarea>
+        <input id="imgurl" placeholder="رابط صورة مصغرة (اختياري)">
+        <label>أو ارفع صورة: <input id="imgfile" type="file" accept="image/*"></label>
+        <input id="pdf" placeholder="رابط ملف PDF (Google Drive أو رابط مباشر أو pdfs/book.pdf)">
+        <select id="av"><option value="1">متوفر</option><option value="0">غير متوفر</option></select>
+        <div class="row"><button type="submit">حفظ</button><button type="button" class="sec" id="cancel">إلغاء التعديل</button></div>
+        <div id="bm"></div>
+      </form>
+      <div id="bl"></div>
+    </section>
+
+    <section id="sr" class="hide"><div id="rl"></div></section>
+  </div>
+</main>
+<footer>© 2026 جميع حقوق الطبع والنشر محفوظة حصريًا لصالح مريان بلال</footer>
+<script type="module" src="admin.js"></script>
+</body>
+</html>
