@@ -8,13 +8,32 @@ service cloud.firestore {
       allow read: if true;
       allow write: if isAdmin();
     }
-    match /reservations/{id} {
-      allow create: if request.resource.data.keys().hasOnly(['bookId','bookTitle','name','email','message','replied','createdAt'])
+    match /reservations/{rid} {
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['uid','bookId','bookTitle','name','email','lastFrom','createdAt','updatedAt'])
+        && request.resource.data.uid == request.auth.uid
         && request.resource.data.name is string && request.resource.data.name.size() > 1 && request.resource.data.name.size() <= 80
         && request.resource.data.email is string && request.resource.data.email.size() <= 120
-        && request.resource.data.message.size() <= 500
-        && request.resource.data.replied == false;
-      allow read, update, delete: if isAdmin();
+        && request.resource.data.lastFrom == 'student'
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+      allow read: if isAdmin() || (request.auth != null && resource.data.uid == request.auth.uid);
+      allow update: if isAdmin() || (request.auth != null && resource.data.uid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastFrom','updatedAt'])
+        && request.resource.data.lastFrom == 'student');
+      allow delete: if isAdmin();
+
+      match /messages/{mid} {
+        allow read: if isAdmin() || (request.auth != null
+          && get(/databases/$(database)/documents/reservations/$(rid)).data.uid == request.auth.uid);
+        allow create: if request.resource.data.keys().hasOnly(['from','text','createdAt'])
+          && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 1000
+          && request.resource.data.createdAt == request.time
+          && ((isAdmin() && request.resource.data.from == 'admin')
+            || (request.auth != null && request.resource.data.from == 'student'
+                && get(/databases/$(database)/documents/reservations/$(rid)).data.uid == request.auth.uid));
+        allow delete: if isAdmin();
+      }
     }
   }
 }

@@ -1,5 +1,5 @@
 import { db, auth } from "./firebase-config.js";
-import { collection, getDocs, addDoc, updateDoc, deleteDoc, doc, query, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { collection, getDocs, addDoc, updateDoc, deleteDoc, doc, query, orderBy, serverTimestamp, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
 const $ = id => document.getElementById(id);
@@ -13,9 +13,12 @@ $("login").onsubmit = async e => {
   catch { $("le").innerHTML = '<div class="msg err">بيانات الدخول غير صحيحة.</div>'; }
 };
 $("out").onclick = () => signOut(auth);
+const ADMIN = "omeriane09@gmail.com";
 onAuthStateChanged(auth, u => {
-  $("login").classList.toggle("hide", !!u); $("panel").classList.toggle("hide", !u);
-  if (u) { loadBooks(); loadResv(); }
+  const ok = !!u && u.email === ADMIN;
+  if (u && !ok) { signOut(auth); $("le").innerHTML = '<div class="msg err">هذا الحساب غير مخوّل لدخول لوحة التحكم.</div>'; return; }
+  $("login").classList.toggle("hide", ok); $("panel").classList.toggle("hide", !ok);
+  if (ok) { loadBooks(); startResv(); } else if (unsubR) { unsubR(); unsubR = null; }
 });
 
 // ---- التبويبات ----
@@ -72,26 +75,47 @@ $("bf").onsubmit = async e => {
   } catch { $("bm").innerHTML = '<div class="msg err">فشل الحفظ. تحقق من قواعد Firestore.</div>'; }
 };
 
-// ---- الرسائل والحجوزات ----
-async function loadResv() {
-  const s = await getDocs(query(collection(db, "reservations"), orderBy("createdAt", "desc")));
-  resv = s.docs.map(d => ({ id: d.id, ...d.data() }));
-  $("rl").innerHTML = resv.map(r => {
-    const when = r.createdAt?.toDate ? r.createdAt.toDate().toLocaleString("ar") : "";
-    const sub = encodeURIComponent("رد على حجزك: " + r.bookTitle + " - كتابي");
-    const body = encodeURIComponent("مرحبًا " + r.name + "،\n\n\n\nمكتبة ثانوية قاسيمي الحساني محمد كمال - كتابي");
-    return `<div class="item"><b>${esc(r.bookTitle)}</b> ${r.replied ? '<span class="tag y">تم الرد</span>' : '<span class="tag n">بانتظار الرد</span>'}<br>
-      الاسم: ${esc(r.name)}<br>البريد: <span dir="ltr">${esc(r.email)}</span><br>
-      ${r.message ? "الرسالة: " + esc(r.message) + "<br>" : ""}<small>${esc(when)}</small>
-      <div class="row" data-id="${esc(r.id)}">
-        <a href="mailto:${encodeURIComponent(r.email)}?subject=${sub}&body=${body}"><button>✉️ رد عبر البريد</button></a>
-        <button class="sec" data-a="done">${r.replied ? "إلغاء علامة الرد" : "تمّ الرد"}</button>
-        <button class="del" data-a="del">حذف</button></div></div>`;
-  }).join("") || "<p>لا توجد رسائل بعد.</p>";
+// ---- الرسائل والحجوزات (محادثات داخل الموقع) ----
+let unsubR = null, unsubT = null;
+const fmt = t => t?.toDate ? t.toDate().toLocaleString("ar") : "";
+function startResv() {
+  if (unsubR) unsubR();
+  unsubR = onSnapshot(query(collection(db, "reservations"), orderBy("updatedAt", "desc")), s => {
+    resv = s.docs.map(d => ({ id: d.id, ...d.data() }));
+    $("rl").innerHTML = resv.map(r => `<div class="item"><b>${esc(r.bookTitle)}</b> ${r.lastFrom === "student" ? '<span class="tag n">بانتظار ردك</span>' : '<span class="tag y">تم الرد</span>'}<br>
+      الاسم: ${esc(r.name)}${r.email ? ' — <span dir="ltr">' + esc(r.email) + "</span>" : ""}<br><small>${esc(fmt(r.updatedAt))}</small>
+      <div class="row" data-id="${esc(r.id)}"><button data-a="open">💬 فتح المحادثة</button><button class="del" data-a="del">حذف</button></div></div>`).join("") || "<p>لا توجد رسائل بعد.</p>";
+  });
 }
 $("rl").onclick = async e => {
   const a = e.target.dataset.a, id = e.target.closest("[data-id]")?.dataset.id; if (!a) return;
-  if (a === "done") { const r = resv.find(x => x.id === id); await updateDoc(doc(db, "reservations", id), { replied: !r.replied }); }
-  if (a === "del" && confirm("حذف الرسالة؟")) await deleteDoc(doc(db, "reservations", id));
-  loadResv();
+  if (a === "open") return openThread(id);
+  if (a === "del" && confirm("حذف المحادثة بالكامل؟")) {
+    const ms = await getDocs(collection(db, "reservations", id, "messages"));
+    await Promise.all(ms.docs.map(m => deleteDoc(m.ref)));
+    await deleteDoc(doc(db, "reservations", id));
+  }
 };
+function openThread(id) {
+  const r = resv.find(x => x.id === id); if (!r) return;
+  $("rl").classList.add("hide"); $("th").classList.remove("hide");
+  $("th").innerHTML = `<button class="sec" id="back">← رجوع</button><h3>${esc(r.bookTitle)} — ${esc(r.name)}</h3><div id="msgs" class="msgs"></div>
+    <form id="rf2"><textarea id="rt" rows="2" placeholder="اكتب ردك..." required maxlength="1000"></textarea><button type="submit">إرسال الرد</button></form>`;
+  if (unsubT) unsubT();
+  unsubT = onSnapshot(query(collection(db, "reservations", id, "messages"), orderBy("createdAt")), s => {
+    const box = $("msgs"); if (!box) return;
+    box.innerHTML = s.docs.map(d => { const m = d.data(); return `<div class="b ${m.from === "admin" ? "me" : "them"}">${esc(m.text)}<small>${esc(fmt(m.createdAt))}</small></div>`; }).join("");
+    box.scrollTop = box.scrollHeight;
+  });
+  $("back").onclick = () => { if (unsubT) unsubT(); unsubT = null; $("th").classList.add("hide"); $("rl").classList.remove("hide"); };
+  $("rf2").onsubmit = async ev => {
+    ev.preventDefault(); const t = $("rt").value.trim(); if (!t) return;
+    ev.submitter.disabled = true;
+    try {
+      await addDoc(collection(db, "reservations", id, "messages"), { from: "admin", text: t, createdAt: serverTimestamp() });
+      await updateDoc(doc(db, "reservations", id), { lastFrom: "admin", updatedAt: serverTimestamp() });
+      $("rt").value = "";
+    } catch { alert("تعذّر إرسال الرد."); }
+    ev.submitter.disabled = false;
+  };
+}

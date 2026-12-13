@@ -15,3 +15,6 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 export const db = getFirestore(app);
 export const auth = getAuth(app);
+
+// فعّل Facebook (اجعلها true) بعد إعداده في Firebase وMeta
+export const PROVIDERS = { google: true, facebook: false };

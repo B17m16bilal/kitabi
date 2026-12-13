@@ -99,3 +99,17 @@ body>main:not(.lib){max-width:900px;padding:20px 14px}
 .item{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;margin-bottom:12px}
 .item small{color:var(--mut)}
 #login{max-width:420px;margin:30px auto;padding:22px}
+
+/* ===== الحساب والمحادثات ===== */
+.authbox{display:flex;gap:8px;align-items:center}
+.authbox .av{width:34px;height:34px;border-radius:50%;border:2px solid var(--gold);object-fit:cover}
+.authbox .pill{cursor:pointer;position:relative}
+.dot{position:absolute;top:-3px;inset-inline-start:-3px;width:11px;height:11px;border-radius:50%;background:var(--no);border:2px solid var(--bg)}
+.gbtn,.fbtn{display:block;width:100%;margin:10px 0;padding:13px;font-size:1rem}
+.gbtn{background:#fff;color:#222}.fbtn{background:#1877f2;color:#fff}
+.msgs{display:flex;flex-direction:column;gap:8px;max-height:50vh;overflow:auto;padding:8px 2px;margin:10px 0}
+.b{max-width:82%;padding:9px 14px;border-radius:16px;white-space:pre-wrap;word-break:break-word}
+.b small{display:block;opacity:.65;font-size:.7rem;margin-top:3px}
+.b.me{align-self:flex-start;background:var(--gold);color:#16120a}
+.b.them{align-self:flex-end;background:#2a2a38}
+@media(max-width:640px){.nav{flex-wrap:wrap;gap:8px}.search{order:5;width:100%}.hero .in{padding-top:150px}.grid{padding-top:150px!important}}
